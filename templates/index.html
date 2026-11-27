@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AquaXAI — Water Potability &amp; Explainable ML</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="card header-card fade-in">
+            <div class="brand-block">
+                <div class="tag-row">
+                    <span class="tag tag-sdg">SDG 6 · CLEAN WATER &amp; SANITATION</span>
+                    <span class="tag tag-model">ACTIVE MODEL: {{ metadata.best_model_name | upper }}</span>
+                </div>
+                <h1>AquaXAI Water Potability Analyzer</h1>
+                <p class="subtitle">
+                    Real-Time Ensemble Classification, Live SHAP Feature Attribution &amp; WHO / BIS Safety Diagnostics
+                </p>
+            </div>
+            <nav class="tabs">
+                <button class="tab-btn active" data-tab="single">Single Sample XAI</button>
+                <button class="tab-btn" data-tab="batch">Batch CSV Lab</button>
+                <button class="tab-btn" data-tab="research">Benchmarks &amp; Plots</button>
+            </nav>
+        </header>
+
+        <!-- TAB 1: Single Sample Analysis -->
+        <section id="tab-single" class="tab-panel active">
+            <div class="grid-two">
+                <!-- Input Panel -->
+                <div class="card fade-in">
+                    <div class="card-header">
+                        <div>
+                            <span class="section-kicker">STEP 01 · LAB INPUTS</span>
+                            <h2>Physicochemical Parameters</h2>
+                        </div>
+                        <div class="preset-group">
+                            <button type="button" class="btn-chip btn-chip-safe" id="preset-safe">Fill Safe Preset</button>
+                            <button type="button" class="btn-chip btn-chip-unsafe" id="preset-unsafe">Fill Unsafe Preset</button>
+                        </div>
+                    </div>
+
+                    <form id="predict-form" class="param-grid">
+                        {% for feat in feature_names %}
+                        {% set spec = who_limits[feat] %}
+                        <div class="input-card">
+                            <div class="input-top">
+                                <label for="{{ feat }}">{{ spec.label }}</label>
+                                <span class="limit-badge">WHO: {{ spec.min }}–{{ spec.max }} {{ spec.unit }}</span>
+                            </div>
+                            <input
+                                type="number"
+                                step="any"
+                                id="{{ feat }}"
+                                name="{{ feat }}"
+                                required
+                                placeholder="Enter {{ spec.unit }}"
+                            />
+                        </div>
+                        {% endfor %}
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn-primary" id="analyze-btn">
+                                RUN POTABILITY &amp; SHAP ANALYSIS
+                            </button>
+                            <button type="button" class="btn-secondary" id="download-pdf-btn" disabled>
+                                EXPORT PDF REPORT
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Results Panel -->
+                <div class="card fade-in" id="results-panel">
+                    <span class="section-kicker">STEP 02 · DIAGNOSTIC OUTPUT</span>
+                    <h2>Prediction &amp; Explainable AI Breakdown</h2>
+
+                    <div id="empty-state" class="empty-state">
+                        <div class="empty-icon">💧</div>
+                        <h3>Ready for Sample Diagnostics</h3>
+                        <p>
+                            Enter the 9 lab measurements or click a quick preset on the left to inspect the
+                            <strong>{{ metadata.best_model_name }}</strong> verdict, live SHAP drivers, and WHO limit violations.
+                        </p>
+                    </div>
+
+                    <!-- Satisfying Calculation Loader -->
+                    <div id="loading-state" class="loading-state hidden">
+                        <div class="loader-ring"></div>
+                        <h3>Running Ensemble &amp; SHAP Pipeline</h3>
+                        <p id="loader-status" class="loader-status">Initializing preprocessing...</p>
+
+                        <div class="loader-bar-track">
+                            <div id="loader-bar-fill" class="loader-bar-fill"></div>
+                        </div>
+
+                        <ul class="loader-steps" id="loader-steps">
+                            <li data-step="0">Validating &amp; scaling 9 physicochemical parameters</li>
+                            <li data-step="1">Evaluating {{ metadata.best_model_name }} ensemble trees</li>
+                            <li data-step="2">Computing exact TreeSHAP feature attributions</li>
+                            <li data-step="3">Auditing against WHO / BIS IS 10500 guidelines</li>
+                        </ul>
+                    </div>
+
+                    <div id="result-content" class="hidden">
+                        <!-- Loud Verdict Hero -->
+                        <div id="verdict-banner" class="verdict-banner">
+                            <div class="verdict-main">
+                                <span id="verdict-badge" class="verdict-badge">VERDICT</span>
+                                <h3 id="verdict-text">--</h3>
+                                <div class="prob-meter-wrap">
+                                    <div class="prob-meter-header">
+                                        <span>Potability Confidence Score</span>
+                                        <strong id="prob-val">--%</strong>
+                                    </div>
+                                    <div class="prob-track">
+                                        <div id="prob-fill" class="prob-fill" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="verdict-kpis">
+                                <div class="mini-stat">
+                                    <span>MODEL CONFIDENCE</span>
+                                    <strong id="conf-val">--%</strong>
+                                </div>
+                                <div class="mini-stat" id="violation-stat-box">
+                                    <span>WHO VIOLATIONS</span>
+                                    <strong id="violations-val">0 / 9</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Plain-English Loud Takeaway -->
+                        <div id="takeaway-box" class="takeaway-box"></div>
+
+                        <!-- SHAP Explanation Bars -->
+                        <div class="sub-section">
+                            <div class="sub-header">
+                                <h3>Live SHAP Feature Impact (Why This Verdict?)</h3>
+                                <div class="legend-pills">
+                                    <span class="legend-safe">▲ Pushes Safe</span>
+                                    <span class="legend-unsafe">▼ Pushes Unsafe</span>
+                                </div>
+                            </div>
+                            <div id="shap-bars" class="shap-list"></div>
+                        </div>
+
+                        <!-- WHO Compliance Table -->
+                        <div class="sub-section">
+                            <div class="sub-header">
+                                <h3>WHO / BIS IS 10500 Compliance Audit</h3>
+                                <span class="sub-note">Violations highlighted in red</span>
+                            </div>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Parameter</th>
+                                            <th>Measured</th>
+                                            <th>Safe Limit</th>
+                                            <th>Audit Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="compliance-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: Batch CSV Upload -->
+        <section id="tab-batch" class="tab-panel">
+            <div class="card fade-in">
+                <span class="section-kicker">BULK LAB EVALUATION</span>
+                <h2>Batch CSV Water Quality Testing</h2>
+                <p class="subtitle">
+                    Upload any CSV with the 9 physicochemical columns (you can test immediately with <code>data/water_potability.csv</code>).
+                </p>
+
+                <form id="batch-form" class="batch-upload">
+                    <input type="file" id="csv-file" accept=".csv" required />
+                    <button type="submit" class="btn-primary">ANALYZE ENTIRE CSV</button>
+                </form>
+
+                <div id="batch-results" class="hidden">
+                    <div class="kpi-row">
+                        <div class="kpi-box kpi-neutral">
+                            <span>TOTAL SAMPLES</span>
+                            <strong id="batch-total">0</strong>
+                        </div>
+                        <div class="kpi-box kpi-safe">
+                            <span>POTABLE (SAFE)</span>
+                            <strong id="batch-potable">0</strong>
+                        </div>
+                        <div class="kpi-box kpi-unsafe">
+                            <span>NON-POTABLE (UNSAFE)</span>
+                            <strong id="batch-non-potable">0</strong>
+                        </div>
+                        <div class="kpi-box kpi-accent">
+                            <span>POTABILITY RATE</span>
+                            <strong id="batch-rate">0%</strong>
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Sample #</th>
+                                    <th>pH</th>
+                                    <th>Solids (ppm)</th>
+                                    <th>Turbidity (NTU)</th>
+                                    <th>Potable Prob.</th>
+                                    <th>Verdict</th>
+                                </tr>
+                            </thead>
+                            <tbody id="batch-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: Research Benchmarks & Plots -->
+        <section id="tab-research" class="tab-panel">
+            <div class="card fade-in">
+                <span class="section-kicker">EXPERIMENTAL VALIDATION</span>
+                <h2>5-Model Benchmark Comparison (Test Set)</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Model</th>
+                                <th>Accuracy</th>
+                                <th>Precision</th>
+                                <th>Recall</th>
+                                <th>F1-Score</th>
+                                <th>ROC-AUC</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in metadata.benchmarks %}
+                            <tr class="{% if row.Model == metadata.best_model_name %}highlight-row{% endif %}">
+                                <td>
+                                    <strong>{{ row.Model }}</strong>
+                                    {% if row.Model == metadata.best_model_name %}
+                                    <span class="winner-pill">DEPLOYED</span>
+                                    {% endif %}
+                                </td>
+                                <td><strong>{{ "%.2f"|format(row.Accuracy * 100) }}%</strong></td>
+                                <td>{{ "%.4f"|format(row.Precision) }}</td>
+                                <td>{{ "%.4f"|format(row.Recall) }}</td>
+                                <td>{{ "%.4f"|format(row['F1-Score']) }}</td>
+                                <td><strong>{{ "%.4f"|format(row['ROC-AUC']) }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card fade-in" style="margin-top: 1.5rem;">
+                <span class="section-kicker">PUBLICATION FIGURES</span>
+                <h2>Generated Research Paper Charts</h2>
+                <div class="plot-grid">
+                    {% for img in plot_files %}
+                    <div class="plot-card">
+                        <img src="{{ url_for('serve_plot', filename=img) }}" alt="{{ img }}" loading="lazy" />
+                        <span>{{ img }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

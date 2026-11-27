@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Welcome — AquaXAI Water Potability Framework</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+    <div class="container">
+        <!-- Hero Section -->
+        <section class="card hero-card fade-in">
+            <div class="tag-row">
+                <span class="tag tag-sdg">UN SDG 6 · CLEAN WATER &amp; SANITATION</span>
+                <span class="tag tag-model">EXPLAINABLE AI (SHAP) + ENSEMBLE ML</span>
+            </div>
+
+            <h1 class="hero-title">
+                Automated Water Potability Assessment &amp; Contamination Diagnostics
+            </h1>
+
+            <p class="hero-lead">
+                <strong>AquaXAI</strong> is an explainable machine learning web platform that evaluates whether drinking water
+                is safe for human consumption using <strong>9 physicochemical lab parameters</strong>. Instead of giving a
+                black-box Yes/No answer, it benchmarks ensemble classifiers, explains <em>why</em> a sample passed or failed
+                using <strong>TreeSHAP</strong>, and audits every reading against <strong>WHO / BIS IS 10500</strong> safety standards.
+            </p>
+
+            <div class="hero-actions">
+                <a href="{{ url_for('dashboard') }}" class="btn-primary btn-hero">
+                    LAUNCH ANALYZER DASHBOARD →
+                </a>
+                <a href="#how-it-works" class="btn-secondary btn-hero">
+                    HOW IT WORKS
+                </a>
+            </div>
+
+            <!-- Live Project Snapshot Metrics -->
+            <div class="stats-strip">
+                <div class="stat-pill">
+                    <span>DATASET SIZE</span>
+                    <strong>3,276 Samples</strong>
+                </div>
+                <div class="stat-pill">
+                    <span>LAB FEATURES</span>
+                    <strong>9 Parameters</strong>
+                </div>
+                <div class="stat-pill">
+                    <span>MODELS BENCHMARKED</span>
+                    <strong>5 Classifiers</strong>
+                </div>
+                <div class="stat-pill stat-pill-highlight">
+                    <span>DEPLOYED CHAMPION</span>
+                    <strong>{{ metadata.best_model_name }} ({{ "%.2f"|format(best_row['ROC-AUC'] * 100) }}% AUC)</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- Real-World Uses & Purpose -->
+        <section class="card fade-in section-gap">
+            <span class="section-kicker">WHY THIS PROJECT MATTERS</span>
+            <h2>Real-World Applications &amp; Use Cases</h2>
+            <div class="feature-grid">
+                <div class="feature-box">
+                    <div class="feature-icon">🏘️</div>
+                    <h3>Rural &amp; Municipal Water Screening</h3>
+                    <p>
+                        Enables rapid first-level safety screening of borewell, groundwater, and municipal tap samples
+                        before expensive full-scale microbiological laboratory testing.
+                    </p>
+                </div>
+                <div class="feature-box">
+                    <div class="feature-icon">🧪</div>
+                    <h3>Actionable Contamination Root-Cause</h3>
+                    <p>
+                        Live SHAP attribution pinpoints the exact chemical parameter (e.g., excess Chloramines, abnormal pH,
+                        or high Turbidity) dragging water safety down so treatment teams know what to fix.
+                    </p>
+                </div>
+                <div class="feature-box">
+                    <div class="feature-icon">📊</div>
+                    <h3>High-Volume Batch Lab Auditing</h3>
+                    <p>
+                        Environmental agencies and college campuses can upload CSV spreadsheets containing hundreds or
+                        thousands of water readings and audit potability rates in seconds.
+                    </p>
+                </div>
+                <div class="feature-box">
+                    <div class="feature-icon">📄</div>
+                    <h3>Instant Compliance PDF Reporting</h3>
+                    <p>
+                        Generates downloadable lab assessment PDFs combining the ML verdict, confidence score,
+                        WHO / BIS threshold flags, and top SHAP drivers for official records.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4-Step Pipeline -->
+        <section id="how-it-works" class="card fade-in section-gap">
+            <span class="section-kicker">SYSTEM ARCHITECTURE</span>
+            <h2>How the AquaXAI Pipeline Works</h2>
+            <div class="pipeline-grid">
+                <div class="pipe-step">
+                    <span class="step-num">01</span>
+                    <h3>Data Preprocessing</h3>
+                    <p>Missing lab values are recovered via <strong>KNN Imputation</strong>, standardized with <strong>StandardScaler</strong>, and class-balanced using <strong>SMOTE</strong>.</p>
+                </div>
+                <div class="pipe-step">
+                    <span class="step-num">02</span>
+                    <h3>Ensemble Classification</h3>
+                    <p>Evaluated Logistic Regression, SVM, Random Forest, XGBoost, and LightGBM; deployed the highest ROC-AUC ensemble (<strong>{{ metadata.best_model_name }}</strong>).</p>
+                </div>
+                <div class="pipe-step">
+                    <span class="step-num">03</span>
+                    <h3>Explainable AI (SHAP)</h3>
+                    <p>Computes exact per-sample <strong>TreeSHAP</strong> values to quantify how strongly each chemical measurement pushed the prediction toward Safe or Unsafe.</p>
+                </div>
+                <div class="pipe-step">
+                    <span class="step-num">04</span>
+                    <h3>WHO / BIS Audit</h3>
+                    <p>Cross-checks every input against drinking-water safety bounds and flags low/high violations alongside an exportable PDF report.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 9 Parameters Reference -->
+        <section class="card fade-in section-gap">
+            <span class="section-kicker">WHAT WE MEASURE</span>
+            <h2>9 Physicochemical Parameters &amp; WHO / BIS Safe Bounds</h2>
+            <div class="param-overview-grid">
+                {% for feat in feature_names %}
+                {% set spec = who_limits[feat] %}
+                <div class="param-overview-item">
+                    <strong>{{ spec.label }}</strong>
+                    <span>Safe: {{ spec.min }} – {{ spec.max }} {{ spec.unit }}</span>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="bottom-cta">
+                <div>
+                    <h3>Ready to test a water sample or explore benchmark charts?</h3>
+                    <p class="subtitle">Run single-sample XAI diagnostics, upload batch CSVs, or view research plots.</p>
+                </div>
+                <a href="{{ url_for('dashboard') }}" class="btn-primary btn-hero">
+                    OPEN AQUAXAI DASHBOARD →
+                </a>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

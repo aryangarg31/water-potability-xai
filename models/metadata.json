@@ -1,0 +1,56 @@
+{
+    "best_model_name": "Random Forest",
+    "feature_names": [
+        "ph",
+        "Hardness",
+        "Solids",
+        "Chloramines",
+        "Sulfate",
+        "Conductivity",
+        "Organic_carbon",
+        "Trihalomethanes",
+        "Turbidity"
+    ],
+    "benchmarks": [
+        {
+            "Model": "Random Forest",
+            "Accuracy": 0.6296,
+            "Precision": 0.5277,
+            "Recall": 0.4844,
+            "F1-Score": 0.5051,
+            "ROC-AUC": 0.6601
+        },
+        {
+            "Model": "XGBoost",
+            "Accuracy": 0.6341,
+            "Precision": 0.5328,
+            "Recall": 0.5078,
+            "F1-Score": 0.52,
+            "ROC-AUC": 0.6561
+        },
+        {
+            "Model": "SVM (RBF)",
+            "Accuracy": 0.6021,
+            "Precision": 0.491,
+            "Recall": 0.5312,
+            "F1-Score": 0.5103,
+            "ROC-AUC": 0.6449
+        },
+        {
+            "Model": "LightGBM",
+            "Accuracy": 0.6052,
+            "Precision": 0.4939,
+            "Recall": 0.4727,
+            "F1-Score": 0.483,
+            "ROC-AUC": 0.6414
+        },
+        {
+            "Model": "Logistic Regression",
+            "Accuracy": 0.5198,
+            "Precision": 0.4119,
+            "Recall": 0.5391,
+            "F1-Score": 0.467,
+            "ROC-AUC": 0.5446
+        }
+    ]
+}
